@@ -36,15 +36,23 @@ declare global {
   }
 }
 
+// One shared load: the script declares top-level constants, so adding it twice throws.
+let scriptLoading: Promise<void> | undefined;
+
 function loadScript(): Promise<void> {
   if (window.initSheinApp) return Promise.resolve();
-  return new Promise((resolve, reject) => {
+  scriptLoading ??= new Promise<void>((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "/shein-app.js";
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error("تعذر تحميل البرنامج"));
+    script.onerror = () => {
+      scriptLoading = undefined;
+      script.remove();
+      reject(new Error("تعذر تحميل البرنامج"));
+    };
     document.body.appendChild(script);
   });
+  return scriptLoading;
 }
 
 function readLegacyState(): SheinState | null {
