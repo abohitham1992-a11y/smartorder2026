@@ -36,6 +36,7 @@ use the editor.
 
 ## Accounts and data
 - Sign-in is Lovable Cloud email + password; `/auth` and `/reset-password` are the only public routes. Everything else lives under `src/routes/_authenticated/` (client-only gate in `route.tsx`, which also shows the waiting-for-approval screen instead of the page).
+- App access is decided by `public.is_approved()`: an approved account, or a pending one inside the trial window counted from `profiles.trial_started_at`. `start_account_trial()` sets that once, on the database clock, and returns the database time; the client counts down from it with `performance.now()`. Why: the trial must survive clock changes, cleared storage and other devices.
 - Account approval lives in `public.profiles.status` (pending / approved / suspended), keyed by user, never by device. It changes only through the `set_account_status` and `request_account_approval` database functions; the table has no write policy. Why: a merchant must not be able to approve herself.
 - The admin is whoever has `admin` in `public.user_roles`, granted by the signup trigger to the master email. Check it with `has_role`; never compare emails in app code. Why: the client is not trusted.
 - Never turn on automatic email confirmation. Why: the master role is granted by email at signup, so an unconfirmed address must not get a session.

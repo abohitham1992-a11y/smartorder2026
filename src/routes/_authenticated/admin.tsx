@@ -13,7 +13,7 @@ import { useState } from "react";
 import { BrandHeader } from "@/components/BrandHeader";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteAccount } from "@/lib/account.functions";
-import { STATUS_LABEL, accountsQuery, type AccountStatus, type MerchantAccount } from "@/lib/account";
+import { accountStateLabel, accountsQuery, type AccountStatus, type MerchantAccount } from "@/lib/account";
 
 const TITLE = "إدارة حسابات التاجرات وطلبات الاعتماد";
 // Accounts drawn at a time; the list itself has no upper limit.
@@ -127,7 +127,8 @@ function AdminPage() {
         <BrandHeader />
         <h2 className="account-title">{TITLE}</h2>
         <p className="account-text">
-          كل إيميل سجّل في التطبيق يظهر هنا مع حالته. الاعتماد مرتبط بالإيميل وليس بالجهاز: بعد
+          كل إيميل سجّل في التطبيق يظهر هنا مع حالته. الحساب الجديد يجرّب البرنامج 48 ساعة ثم يتوقف
+          حتى تقبله. الاعتماد مرتبط بالإيميل وليس بالجهاز: بعد
           اعتماد الحساب مرة واحدة تدخل صاحبته من أي جوال.
         </p>
         <div className="account-row-actions">
@@ -188,13 +189,16 @@ function AdminPage() {
                   {m.email}
                 </div>
                 <div className="account-row-actions">
-                  <span className={BADGE[m.status]}>{STATUS_LABEL[m.status]}</span>
+                  <span className={BADGE[m.status]} data-testid="account-state">
+                    {accountStateLabel(m, Date.now())}
+                  </span>
                   {m.status !== "approved" && m.approvalRequestedAt ? (
                     <span className="badge b-sky">🔔 طلبت الاعتماد</span>
                   ) : null}
                 </div>
                 <div className="account-item-meta">
                   تاريخ التسجيل: {formatDate(m.createdAt)}
+                  {m.trialStartedAt ? ` — بدء التجربة: ${formatDate(m.trialStartedAt)}` : ""}
                   {m.approvalRequestedAt ? ` — آخر طلب اعتماد: ${formatDate(m.approvalRequestedAt)}` : ""}
                 </div>
                 <div className="account-row-actions">
@@ -205,7 +209,7 @@ function AdminPage() {
                       disabled={busy}
                       onClick={() => setStatus.mutate({ id: m.id, status: "approved" })}
                     >
-                      اعتماد الحساب
+                      قبول الحساب
                     </button>
                   ) : null}
                   {m.status !== "suspended" ? (

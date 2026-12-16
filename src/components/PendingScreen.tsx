@@ -6,7 +6,7 @@ import { useSignOut } from "@/hooks/use-sign-out";
 import { supabase } from "@/integrations/supabase/client";
 import type { Account } from "@/lib/account";
 
-/** What a signed-in merchant sees until the master approves her email. No app data loads here. */
+/** What a signed-in merchant sees once her trial is over or she was rejected. No app data loads here. */
 export function PendingScreen({ account }: { account: Account }) {
   const router = useRouter();
   const signOut = useSignOut();
@@ -46,16 +46,18 @@ export function PendingScreen({ account }: { account: Account }) {
       <div className="account-card">
         <BrandHeader />
         <h2 className="account-title">
-          {suspended ? "تم إيقاف حسابك" : "حسابك بانتظار اعتماد المسؤول"}
+          {suspended ? "تم رفض حسابك" : "انتهت فترة التجربة المجانية"}
         </h2>
         <div className="account-note wait">
-          {suspended ? "تم إيقاف هذا الحساب من قبل المسؤول." : "حسابك بانتظار اعتماد المسؤول."}
+          {suspended
+            ? "تم رفض أو إيقاف هذا الحساب من قبل المسؤول."
+            : "انتهت فترة التجربة المجانية (48 ساعة)، وحسابك بحاجة لموافقة المسؤول للمتابعة."}
         </div>
         <p className="account-text">
           الحساب: <strong dir="ltr">{account.email}</strong>
           <br />
-          لا يمكن الدخول إلى التطبيق أو رؤية أي بيانات قبل الاعتماد. بعد اعتماد إيميلك مرة واحدة
-          يُفتح حسابك على أي جوال تسجلين الدخول منه.
+          لا يمكن الدخول إلى التطبيق قبل موافقة المسؤول، وبياناتك محفوظة. بعد اعتماد إيميلك مرة
+          واحدة يُفتح حسابك بشكل دائم على أي جوال تسجلين الدخول منه.
         </p>
         {error ? <div className="account-note error">{error}</div> : null}
         {requestedAt ? (

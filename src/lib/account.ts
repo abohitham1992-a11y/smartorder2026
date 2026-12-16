@@ -10,6 +10,11 @@ export interface Account {
   status: AccountStatus;
   isAdmin: boolean;
   approvalRequestedAt: string | null;
+  trialStartedAt: string | null;
+  /** Trial time left when the account was read, by the database clock, so the phone's clock cannot stretch it. */
+  trialRemainingMs: number;
+  /** performance.now() at that moment. */
+  readAt: number;
 }
 
 export interface MerchantAccount {
@@ -17,7 +22,51 @@ export interface MerchantAccount {
   email: string;
   status: AccountStatus;
   approvalRequestedAt: string | null;
+  trialStartedAt: string | null;
   createdAt: string;
+}
+
+/** A new account may use the app this long while it waits for the master's decision. */
+export const TRIAL_HOURS = 48;
+const TRIAL_MS = TRIAL_HOURS * 60 * 60 * 1000;
+
+/** Milliseconds of trial left at `nowMs`; 0 once it is over or when it never began. */
+export function trialRemainingMs(trialStartedAt: string | null, nowMs: number): number {
+  if (!trialStartedAt) return 0;
+  const started = Date.parse(trialStartedAt);
+  if (Number.isNaN(started)) return 0;
+  return Math.max(0, started + TRIAL_MS - nowMs);
+}
+
+/** Trial time left right now for the signed-in account. */
+export function trialLeft(account: Account): number {
+  return Math.max(0, account.trialRemainingMs - (performance.now() - account.readAt));
+}
+
+/** Whether the account may open the app: approved for good, or waiting and still inside its trial. */
+export function canUseApp(status: AccountStatus, remainingMs: number): boolean {
+  return status === "approved" || (status === "pending" && remainingMs > 0);
+}
+
+/** "47:59:08" */
+export function formatCountdown(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+}
+
+/** How the master's list describes an account. */
+export function accountStateLabel(
+  m: Pick<MerchantAccount, "status" | "trialStartedAt">,
+  nowMs: number,
+): string {
+  if (m.status !== "pending") return STATUS_LABEL[m.status];
+  if (!m.trialStartedAt) return "بانتظار الاعتماد - لم تبدأ التجربة بعد";
+  const left = trialRemainingMs(m.trialStartedAt, nowMs);
+  if (left <= 0) return "منتهية التجربة - بانتظار القرار";
+  const hours = Math.floor(left / 3600000);
+  const remaining = hours >= 1 ? `${hours} ساعة` : `${Math.max(1, Math.ceil(left / 60000))} دقيقة`;
+  return `فترة تجريبية ${TRIAL_HOURS} ساعة - متبقي ${remaining}`;
 }
 
 const ACCOUNTS_PAGE = 1000;
@@ -31,6 +80,13 @@ export async function fetchAccount(): Promise<Account | null> {
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return null;
   const user = data.user;
+  // Starts the trial on the first sign-in (once, on the database clock) and reports the database's time.
+  const trial = await supabase.rpc("start_account_trial");
+  if (trial.error) throw trial.error;
+  const readAt = performance.now();
+  const trialRow = trial.data[0];
+  const trialStartedAt = trialRow?.started_at ?? null;
+  const serverNow = trialRow ? Date.parse(trialRow.server_now) : Date.now();
   const [profile, role] = await Promise.all([
     supabase
       .from("profiles")
@@ -48,6 +104,9 @@ export async function fetchAccount(): Promise<Account | null> {
     status: isAdmin ? "approved" : toStatus(profile.data?.status),
     isAdmin,
     approvalRequestedAt: profile.data?.approval_requested_at ?? null,
+    trialStartedAt,
+    trialRemainingMs: trialRemainingMs(trialStartedAt, serverNow),
+    readAt,
   };
 }
 
@@ -60,7 +119,7 @@ export const accountsQuery = queryOptions({
     for (let from = 0; ; from += ACCOUNTS_PAGE) {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, email, status, approval_requested_at, created_at")
+        .select("id, email, status, approval_requested_at, trial_started_at, created_at")
         .order("created_at", { ascending: false })
         .order("id")
         .range(from, from + ACCOUNTS_PAGE - 1);
@@ -71,6 +130,7 @@ export const accountsQuery = queryOptions({
           email: row.email,
           status: toStatus(row.status),
           approvalRequestedAt: row.approval_requested_at,
+          trialStartedAt: row.trial_started_at,
           createdAt: row.created_at,
         });
       }

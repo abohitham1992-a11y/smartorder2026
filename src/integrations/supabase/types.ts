@@ -46,6 +46,7 @@ export type Database = {
           email: string
           id: string
           status: string
+          trial_started_at: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -55,6 +56,7 @@ export type Database = {
           email: string
           id: string
           status?: string
+          trial_started_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -63,6 +65,7 @@ export type Database = {
           email?: string
           id?: string
           status?: string
+          trial_started_at?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -172,6 +175,13 @@ export type Database = {
       set_account_status: {
         Args: { _status: string; _user_id: string }
         Returns: undefined
+      }
+      start_account_trial: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          server_now: string
+          started_at: string
+        }[]
       }
       valid_merchant_image_paths: {
         Args: { _paths: string[] }

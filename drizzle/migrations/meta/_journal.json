@@ -22,6 +22,13 @@
       "when": 1797369882928,
       "tag": "0002_image_retention_45_days",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797448064352,
+      "tag": "0003_trial_48_hours",
+      "breakpoints": true
     }
   ]
 }
