@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_notes: {
+        Row: {
+          note: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          note?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          note?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_notes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           created_at: string

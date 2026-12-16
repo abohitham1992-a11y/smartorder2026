@@ -13,7 +13,13 @@ import { useState } from "react";
 import { BrandHeader } from "@/components/BrandHeader";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteAccount } from "@/lib/account.functions";
-import { accountStateLabel, accountsQuery, type AccountStatus, type MerchantAccount } from "@/lib/account";
+import {
+  accountStateLabel,
+  accountsQuery,
+  matchesAccountSearch,
+  type AccountStatus,
+  type MerchantAccount,
+} from "@/lib/account";
 
 const TITLE = "إدارة حسابات التاجرات وطلبات الاعتماد";
 // Accounts drawn at a time; the list itself has no upper limit.
@@ -103,7 +109,21 @@ function AdminPage() {
     mutationFn: (id: string) => removeAccountFn({ data: { id } }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: accountsQuery.queryKey }),
   });
-  const busy = setStatus.isPending || removeAccount.isPending;
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
+  const saveNote = useMutation({
+    mutationFn: async (input: { id: string; note: string }) => {
+      const note = input.note.trim();
+      const { error } = note
+        ? await supabase
+            .from("account_notes")
+            .upsert({ user_id: input.id, note, updated_at: new Date().toISOString() })
+        : await supabase.from("account_notes").delete().eq("user_id", input.id);
+      if (error) throw error;
+    },
+    onSuccess: () => setEditing(null),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: accountsQuery.queryKey }),
+  });
+  const busy = setStatus.isPending || removeAccount.isPending || saveNote.isPending;
 
   const confirmDelete = (m: MerchantAccount) => {
     const ok = window.confirm(
@@ -117,8 +137,7 @@ function AdminPage() {
 
   const merchants = sortAccounts(data.filter((a) => a.id !== account.userId));
   const waiting = merchants.filter((a) => a.status === "pending").length;
-  const term = search.trim().toLowerCase();
-  const matching = term ? merchants.filter((a) => a.email.toLowerCase().includes(term)) : merchants;
+  const matching = merchants.filter((a) => matchesAccountSearch(a, search));
   const visible = matching.slice(0, shown);
 
   return (
@@ -150,6 +169,11 @@ function AdminPage() {
             تعذر حذف الحساب، حاول مرة أخرى.
           </div>
         ) : null}
+        {saveNote.isError ? (
+          <div className="account-note error" style={{ marginTop: 12 }}>
+            تعذر حفظ الملاحظة، حاول مرة أخرى.
+          </div>
+        ) : null}
         {removeAccount.isSuccess ? (
           <div className="account-note ok" style={{ marginTop: 12 }}>
             تم حذف الحساب. يمكن لصاحبته التسجيل من جديد بنفس الإيميل.
@@ -158,17 +182,17 @@ function AdminPage() {
 
         {merchants.length > 0 ? (
           <div className="field" style={{ marginTop: 14 }}>
-            <label htmlFor="accountSearch">بحث بالإيميل</label>
+            <label htmlFor="accountSearch">بحث بالإيميل أو بالملاحظات</label>
             <input
               id="accountSearch"
               type="search"
-              dir="ltr"
+              dir="auto"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setShown(PAGE_SIZE);
               }}
-              placeholder="name@example.com"
+              placeholder="إيميل أو كلمة من الملاحظة"
             />
           </div>
         ) : null}
@@ -179,7 +203,7 @@ function AdminPage() {
           </div>
         ) : matching.length === 0 ? (
           <div className="side-empty" style={{ marginTop: 14 }}>
-            لا يوجد حساب بهذا الإيميل.
+            لا يوجد حساب بهذا الإيميل أو بهذه الملاحظة.
           </div>
         ) : (
           <div className="accounts-list">
@@ -201,6 +225,44 @@ function AdminPage() {
                   {m.trialStartedAt ? ` — بدء التجربة: ${formatDate(m.trialStartedAt)}` : ""}
                   {m.approvalRequestedAt ? ` — آخر طلب اعتماد: ${formatDate(m.approvalRequestedAt)}` : ""}
                 </div>
+                {m.note && editing?.id !== m.id ? (
+                  <div className="account-item-note" dir="auto" data-testid="account-note">
+                    📝 {m.note}
+                  </div>
+                ) : null}
+                {editing?.id === m.id ? (
+                  <div className="field">
+                    <label htmlFor={`note-${m.id}`}>ملاحظات عن الحساب</label>
+                    <textarea
+                      id={`note-${m.id}`}
+                      dir="auto"
+                      rows={3}
+                      maxLength={2000}
+                      autoFocus
+                      value={editing.text}
+                      onChange={(e) => setEditing({ id: m.id, text: e.target.value })}
+                      placeholder="مثال: اسم التاجرة، رقم جوالها، ما تم الاتفاق عليه…"
+                    />
+                    <div className="account-row-actions" style={{ marginTop: 8 }}>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        disabled={busy}
+                        onClick={() => saveNote.mutate({ id: m.id, note: editing.text })}
+                      >
+                        {saveNote.isPending ? "جارٍ الحفظ…" : "حفظ الملاحظة"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={saveNote.isPending}
+                        onClick={() => setEditing(null)}
+                      >
+                        إلغاء
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
                 <div className="account-row-actions">
                   {m.status !== "approved" ? (
                     <button
@@ -231,6 +293,14 @@ function AdminPage() {
                     {removeAccount.isPending && removeAccount.variables === m.id
                       ? "جارٍ الحذف…"
                       : "🗑️ حذف الإيميل"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-sky"
+                    disabled={busy}
+                    onClick={() => setEditing({ id: m.id, text: m.note })}
+                  >
+                    📝 ملاحظات
                   </button>
                 </div>
               </div>

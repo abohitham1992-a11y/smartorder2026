@@ -180,3 +180,14 @@
   width: calc(100% - 32px);
   box-sizing: border-box;
 }
+
+.account-item-note {
+  background: var(--sky-soft);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

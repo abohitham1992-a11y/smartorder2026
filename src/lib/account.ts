@@ -24,6 +24,18 @@ export interface MerchantAccount {
   approvalRequestedAt: string | null;
   trialStartedAt: string | null;
   createdAt: string;
+  /** The master's private note about the account; "" when there is none. */
+  note: string;
+}
+
+/** The master's search finds an account by its email or by the note written about it. */
+export function matchesAccountSearch(
+  m: Pick<MerchantAccount, "email" | "note">,
+  search: string,
+): boolean {
+  const term = search.trim().toLowerCase();
+  if (!term) return true;
+  return m.email.toLowerCase().includes(term) || m.note.toLowerCase().includes(term);
 }
 
 /** A new account may use the app this long while it waits for the master's decision. */
@@ -132,10 +144,24 @@ export const accountsQuery = queryOptions({
           approvalRequestedAt: row.approval_requested_at,
           trialStartedAt: row.trial_started_at,
           createdAt: row.created_at,
+          note: "",
         });
       }
       if (data.length < ACCOUNTS_PAGE) break;
     }
+    // Notes sit in their own table that only the admin can read.
+    const notes = new Map<string, string>();
+    for (let from = 0; ; from += ACCOUNTS_PAGE) {
+      const { data, error } = await supabase
+        .from("account_notes")
+        .select("user_id, note")
+        .order("user_id")
+        .range(from, from + ACCOUNTS_PAGE - 1);
+      if (error) throw error;
+      for (const row of data) notes.set(row.user_id, row.note);
+      if (data.length < ACCOUNTS_PAGE) break;
+    }
+    for (const a of accounts) a.note = notes.get(a.id) ?? "";
     return accounts;
   },
 });
