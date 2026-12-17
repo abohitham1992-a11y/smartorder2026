@@ -912,11 +912,12 @@
     triggerActionNotification('تم حذف صورة من الطلب');
   }
 
-  // Shrinks a photo before it is stored: fits it inside 900x1600, then lowers the quality
-  // step by step until it is under the size target. Resolves null when the file is not a readable image.
+  // Shrinks a photo before it is stored: fits it inside 900x1600, then lowers the quality and,
+  // if needed, the dimensions until it is under the size target. Resolves null when the file is not a readable image.
   const IMAGE_MAX_W = 900;
   const IMAGE_MAX_H = 1600;
-  const IMAGE_TARGET_BYTES = 150 * 1024;
+  const IMAGE_TARGET_BYTES = 75 * 1024;
+  const IMAGE_MIN_W = 480;
   function compressImageFile(file) {
     return new Promise((resolve) => {
       const url = URL.createObjectURL(file);
@@ -925,20 +926,27 @@
       img.onload = () => {
         URL.revokeObjectURL(url);
         if (!img.width || !img.height) { resolve(null); return; }
-        const scale = Math.min(1, IMAGE_MAX_W / img.width, IMAGE_MAX_H / img.height);
+        let scale = Math.min(1, IMAGE_MAX_W / img.width, IMAGE_MAX_H / img.height);
         const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        // WebP is much smaller at the same clarity; browsers that cannot write it return PNG, so fall back to JPEG.
-        const type = canvas.toDataURL('image/webp', 0.5).startsWith('data:image/webp') ? 'image/webp' : 'image/jpeg';
+        let type = '';
         let out = '';
-        for (const quality of [0.72, 0.6, 0.5, 0.4]) {
-          out = canvas.toDataURL(type, quality);
-          if (out.length * 0.75 <= IMAGE_TARGET_BYTES) break;
+        // Lower the quality first; if the photo is still too heavy, make it a little smaller and try again.
+        for (;;) {
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          // WebP is much smaller at the same clarity; browsers that cannot write it return PNG, so fall back to JPEG.
+          type = type || (canvas.toDataURL('image/webp', 0.5).startsWith('data:image/webp') ? 'image/webp' : 'image/jpeg');
+          let fits = false;
+          for (const quality of [0.7, 0.6, 0.5, 0.4]) {
+            out = canvas.toDataURL(type, quality);
+            if (out.length * 0.75 <= IMAGE_TARGET_BYTES) { fits = true; break; }
+          }
+          if (fits || canvas.width * 0.85 < IMAGE_MIN_W) break;
+          scale *= 0.85;
         }
         canvas.width = canvas.height = 0;
         resolve(out);
