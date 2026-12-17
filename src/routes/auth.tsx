@@ -28,7 +28,7 @@ function explain(message: string): string {
   if (/email not confirmed/i.test(message))
     return "إيميلك لم يُؤكَّد بعد. افتحي رسالة التأكيد التي وصلت إلى بريدك (وابحثي أيضاً في الرسائل غير المرغوبة) واضغطي الرابط، ثم سجّلي الدخول.";
   if (/already registered/i.test(message)) return "هذا الإيميل مسجّل من قبل، سجّلي الدخول";
-  if (/password/i.test(message)) return "كلمة المرور ضعيفة أو قصيرة، اختاري كلمة أقوى (6 أحرف على الأقل)";
+  if (/password/i.test(message)) return "كلمة المرور قصيرة، اكتبي 6 أحرف أو أرقام على الأقل";
   if (/rate limit|too many/i.test(message)) return "محاولات كثيرة، انتظري قليلاً ثم حاولي مرة أخرى";
   return "تعذر إتمام العملية، حاولي مرة أخرى";
 }
@@ -134,7 +134,7 @@ function AuthPage() {
         <h2 className="account-title">{heading}</h2>
         <p className="account-text">
           {mode === "signup"
-            ? "بعد إنشاء الحساب يحتاج إيميلك إلى اعتماد المسؤول مرة واحدة فقط، ثم تدخلين من أي جوال."
+            ? "بعد إنشاء الحساب تدخلين مباشرة، ويصل طلب اعتمادك إلى المسؤول تلقائياً."
             : mode === "forgot"
               ? "اكتبي إيميلك وسنرسل لك رابطاً لتعيين كلمة مرور جديدة."
               : "ادخلي بإيميلك لتظهر لك طلباتك وصورك الخاصة على أي جهاز."}

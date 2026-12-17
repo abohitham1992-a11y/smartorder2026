@@ -36,6 +36,13 @@
       "when": 1797448628971,
       "tag": "0004_account_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797539457688,
+      "tag": "0005_signup_without_email_grant",
+      "breakpoints": true
     }
   ]
 }
