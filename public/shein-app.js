@@ -514,12 +514,12 @@
   async function handleShipmentImages(input) {
     const files = Array.from(input.files || []);
     if (!files.length) return;
-    for (const file of files) {
-      const compressed = await compressImageFile(file);
-      draftShipmentImages.push(compressed);
-    }
+    const added = await compressImageFiles(files);
+    input.value = '';
+    if (!added.length) return;
+    draftShipmentImages.push(...added);
     renderDraftShipmentImages();
-    showToast(`تمت إضافة ${files.length} صورة للشحنة`);
+    showToast(`تمت إضافة ${added.length} صورة للشحنة`);
     input.value = '';
   }
 
@@ -912,36 +912,60 @@
     triggerActionNotification('تم حذف صورة من الطلب');
   }
 
+  // Shrinks a photo before it is stored: fits it inside 900x1600, then lowers the quality
+  // step by step until it is under the size target. Resolves null when the file is not a readable image.
+  const IMAGE_MAX_W = 900;
+  const IMAGE_MAX_H = 1600;
+  const IMAGE_TARGET_BYTES = 150 * 1024;
   function compressImageFile(file) {
     return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const maxW = 900;
-          const scale = img.width > maxW ? maxW / img.width : 1;
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', 0.8));
-        };
-        img.src = e.target.result;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        if (!img.width || !img.height) { resolve(null); return; }
+        const scale = Math.min(1, IMAGE_MAX_W / img.width, IMAGE_MAX_H / img.height);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        // WebP is much smaller at the same clarity; browsers that cannot write it return PNG, so fall back to JPEG.
+        const type = canvas.toDataURL('image/webp', 0.5).startsWith('data:image/webp') ? 'image/webp' : 'image/jpeg';
+        let out = '';
+        for (const quality of [0.72, 0.6, 0.5, 0.4]) {
+          out = canvas.toDataURL(type, quality);
+          if (out.length * 0.75 <= IMAGE_TARGET_BYTES) break;
+        }
+        canvas.width = canvas.height = 0;
+        resolve(out);
       };
-      reader.readAsDataURL(file);
+      img.src = url;
     });
+  }
+
+  async function compressImageFiles(files) {
+    const images = [];
+    for (const file of files) {
+      const compressed = await compressImageFile(file);
+      if (compressed) images.push(compressed);
+    }
+    if (images.length < files.length) showToast('تعذرت قراءة بعض الملفات، اختاري صوراً فقط');
+    return images;
   }
 
   async function handleMultiImages(input) {
     const files = Array.from(input.files || []);
     if (!files.length) return;
-    for (const file of files) {
-      const compressed = await compressImageFile(file);
-      draftImages.push(compressed);
-    }
+    const added = await compressImageFiles(files);
+    input.value = '';
+    if (!added.length) return;
+    draftImages.push(...added);
     renderDraftImages();
-    triggerActionNotification(`تمت إضافة ${files.length} صورة للطلب`);
+    triggerActionNotification(`تمت إضافة ${added.length} صورة للطلب`);
     input.value = '';
   }
 
