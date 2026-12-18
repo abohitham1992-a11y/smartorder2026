@@ -113,7 +113,9 @@ function AuthPage() {
           redirectTo: `${window.location.origin}/reset-password`,
         });
         if (e) throw e;
-        setNotice("أرسلنا إلى بريدك رابطاً لتعيين كلمة مرور جديدة.");
+        setNotice(
+          "أرسلنا إلى بريدك رابطاً لتعيين كلمة مرور جديدة. افتحي الرسالة واضغطي الرابط، وإن لم تجديها فابحثي في الرسائل غير المرغوبة.",
+        );
       }
     } catch (e) {
       const message = e instanceof Error ? e.message : "";
