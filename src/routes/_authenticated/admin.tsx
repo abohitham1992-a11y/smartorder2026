@@ -9,6 +9,7 @@ import {
 import { useState } from "react";
 
 import { BrandHeader } from "@/components/BrandHeader";
+import { StoragePanel } from "@/components/StoragePanel";
 import { supabase } from "@/integrations/supabase/client";
 import {
   accountStateLabel,
@@ -127,6 +128,7 @@ function AdminPage() {
 
   return (
     <div className="account-page wide">
+      <StoragePanel />
       <div className="account-card">
         <BrandHeader />
         <h2 className="account-title">{TITLE}</h2>

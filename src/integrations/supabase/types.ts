@@ -122,6 +122,59 @@ export type Database = {
         }
         Relationships: []
       }
+      storage_alerts: {
+        Row: {
+          created_at: string
+          id: string
+          limit_bytes: number
+          percent: number
+          threshold: number
+          used_bytes: number
+          webhook_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          limit_bytes: number
+          percent: number
+          threshold: number
+          used_bytes: number
+          webhook_status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          limit_bytes?: number
+          percent?: number
+          threshold?: number
+          used_bytes?: number
+          webhook_status?: string
+        }
+        Relationships: []
+      }
+      storage_monitor_settings: {
+        Row: {
+          id: boolean
+          limit_gb: number
+          updated_at: string
+          webhook_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          limit_gb?: number
+          updated_at?: string
+          webhook_url?: string
+        }
+        Update: {
+          id?: boolean
+          limit_gb?: number
+          updated_at?: string
+          webhook_url?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -199,6 +252,15 @@ export type Database = {
         Args: { _paths: string[] }
         Returns: undefined
       }
+      record_storage_alert: {
+        Args: {
+          _limit_bytes: number
+          _percent: number
+          _threshold: number
+          _used_bytes: number
+        }
+        Returns: string
+      }
       request_account_approval: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -212,6 +274,14 @@ export type Database = {
         Returns: {
           server_now: string
           started_at: string
+        }[]
+      }
+      storage_usage: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          data_bytes: number
+          image_bytes: number
+          image_count: number
         }[]
       }
       valid_merchant_image_paths: {

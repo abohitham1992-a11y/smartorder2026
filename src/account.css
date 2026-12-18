@@ -191,3 +191,67 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.storage-panel {
+  margin-bottom: 14px;
+}
+
+.storage-banner {
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.7;
+  background: var(--amber-soft);
+  color: var(--amber);
+  border: 1px solid currentColor;
+}
+
+.storage-banner.critical {
+  background: var(--rose-soft);
+  color: var(--rose);
+}
+
+.storage-bar {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--emerald-soft);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.storage-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--emerald);
+}
+
+.storage-bar-fill.warning {
+  background: var(--amber);
+}
+
+.storage-bar-fill.critical {
+  background: var(--rose);
+}
+
+.storage-form {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.storage-subtitle {
+  margin: 16px 0 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.storage-alerts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}

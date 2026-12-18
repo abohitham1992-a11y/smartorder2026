@@ -15,6 +15,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as ApiPublicJobsCleanupImagesRouteImport } from './routes/api/public/jobs/cleanup-images'
+import { Route as ApiPublicJobsStorageCheckRouteImport } from './routes/api/public/jobs/storage-check'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -46,6 +47,12 @@ const ApiPublicJobsCleanupImagesRoute =
     path: '/api/public/jobs/cleanup-images',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsStorageCheckRoute =
+  ApiPublicJobsStorageCheckRouteImport.update({
+    id: '/api/public/jobs/storage-check',
+    path: '/api/public/jobs/storage-check',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -53,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/api/public/jobs/cleanup-images': typeof ApiPublicJobsCleanupImagesRoute
+  '/api/public/jobs/storage-check': typeof ApiPublicJobsStorageCheckRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
@@ -60,6 +68,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/': typeof AuthenticatedIndexRoute
   '/api/public/jobs/cleanup-images': typeof ApiPublicJobsCleanupImagesRoute
+  '/api/public/jobs/storage-check': typeof ApiPublicJobsStorageCheckRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -69,6 +78,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/api/public/jobs/cleanup-images': typeof ApiPublicJobsCleanupImagesRoute
+  '/api/public/jobs/storage-check': typeof ApiPublicJobsStorageCheckRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -78,6 +88,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin'
     | '/api/public/jobs/cleanup-images'
+    | '/api/public/jobs/storage-check'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
@@ -85,6 +96,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/'
     | '/api/public/jobs/cleanup-images'
+    | '/api/public/jobs/storage-check'
   id:
     | '__root__'
     | '/_authenticated'
@@ -93,6 +105,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/'
     | '/api/public/jobs/cleanup-images'
+    | '/api/public/jobs/storage-check'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -100,6 +113,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicJobsCleanupImagesRoute: typeof ApiPublicJobsCleanupImagesRoute
+  ApiPublicJobsStorageCheckRoute: typeof ApiPublicJobsStorageCheckRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -146,6 +160,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsCleanupImagesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/storage-check': {
+      id: '/api/public/jobs/storage-check'
+      path: '/api/public/jobs/storage-check'
+      fullPath: '/api/public/jobs/storage-check'
+      preLoaderRoute: typeof ApiPublicJobsStorageCheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -167,6 +188,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicJobsCleanupImagesRoute: ApiPublicJobsCleanupImagesRoute,
+  ApiPublicJobsStorageCheckRoute: ApiPublicJobsStorageCheckRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
