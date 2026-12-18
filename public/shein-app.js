@@ -433,6 +433,9 @@
       const expectedLine = sh.expectedDate
         ? `<div class="shipment-meta-line">📅 الوصول المتوقع: ${escapeHtml(sh.expectedDate)}</div>`
         : '';
+      const orderDateLine = sh.orderDate
+        ? `<div class="shipment-meta-line">🗓️ تاريخ عمل الطلب: ${escapeHtml(sh.orderDate)}</div>`
+        : '';
 
       const thumbsHtml = imgs.length
         ? `<div class="shipment-thumbs">${imgs.map((src, idx) => `
@@ -452,6 +455,7 @@
             <span class="badge b-sky">عدد القطع: ${qty}</span>
             <span class="badge b-neutral">${imgs.length} صورة</span>
           </div>
+          ${orderDateLine}
           ${expectedLine}
           <div class="shipment-desc">${escapeHtml(sh.description || 'بدون وصف للقطع')}</div>
           ${thumbsHtml}
@@ -474,6 +478,7 @@
       document.getElementById('shipmentTracking').value = sh.tracking || '';
       document.getElementById('shipmentQty').value = sh.qty || 1;
       document.getElementById('shipmentStatus').value = sh.status || 'قيد التجهيز';
+      document.getElementById('shipmentOrderDate').value = sh.orderDate || '';
       document.getElementById('shipmentExpectedDate').value = sh.expectedDate || '';
       document.getElementById('shipmentDesc').value = sh.description || '';
       draftShipmentImages = Array.isArray(sh.images) ? [...sh.images] : [];
@@ -483,6 +488,7 @@
       document.getElementById('shipmentTracking').value = '';
       document.getElementById('shipmentQty').value = 1;
       document.getElementById('shipmentStatus').value = 'قيد التجهيز';
+      document.getElementById('shipmentOrderDate').value = '';
       document.getElementById('shipmentExpectedDate').value = '';
       document.getElementById('shipmentDesc').value = '';
       draftShipmentImages = [];
@@ -528,6 +534,7 @@
     const tracking = document.getElementById('shipmentTracking').value.trim();
     const qty = Math.max(1, parseInt(document.getElementById('shipmentQty').value, 10) || 1);
     const status = document.getElementById('shipmentStatus').value || 'قيد التجهيز';
+    const orderDate = document.getElementById('shipmentOrderDate').value;
     const expectedDate = document.getElementById('shipmentExpectedDate').value;
     const description = document.getElementById('shipmentDesc').value.trim();
     const label = tracking || description || 'شحنة جديدة';
@@ -540,6 +547,7 @@
           tracking,
           qty,
           status,
+          orderDate,
           expectedDate,
           description,
           images: [...draftShipmentImages]
@@ -556,6 +564,7 @@
         tracking,
         qty,
         status,
+        orderDate,
         expectedDate,
         description,
         images: [...draftShipmentImages]
@@ -817,6 +826,7 @@
         <div><strong>رمز التتبع:</strong> ${escapeHtml(sh.tracking || '—')}</div>
         <div><strong>عدد القطع:</strong> ${qty}</div>
         <div><strong>حالة الشحنة:</strong> ${escapeHtml(sh.status || 'قيد التجهيز')}</div>
+        <div><strong>تاريخ عمل الطلب:</strong> ${escapeHtml(sh.orderDate || '—')}</div>
         <div><strong>موعد الوصول المتوقع:</strong> ${escapeHtml(sh.expectedDate || '—')}</div>
         <div><strong>وصف القطع:</strong> ${escapeHtml(sh.description || '—')}</div>
       `;
@@ -826,12 +836,14 @@
       const qty = Math.max(1, parseInt(document.getElementById('shipmentQty').value, 10) || 1);
       const st = document.getElementById('shipmentStatus').value || 'قيد التجهيز';
       const exp = document.getElementById('shipmentExpectedDate').value || '—';
+      const ordDate = document.getElementById('shipmentOrderDate').value || '—';
       const desc = document.getElementById('shipmentDesc').value.trim() || '—';
       metaHtml = `
         <div><strong>القسم:</strong> معاينة شحنة جديدة</div>
         <div><strong>رمز التتبع:</strong> ${escapeHtml(trk)}</div>
         <div><strong>عدد القطع:</strong> ${qty}</div>
         <div><strong>حالة الشحنة:</strong> ${escapeHtml(st)}</div>
+        <div><strong>تاريخ عمل الطلب:</strong> ${escapeHtml(ordDate)}</div>
         <div><strong>موعد الوصول المتوقع:</strong> ${escapeHtml(exp)}</div>
         <div><strong>وصف القطع:</strong> ${escapeHtml(desc)}</div>
       `;
