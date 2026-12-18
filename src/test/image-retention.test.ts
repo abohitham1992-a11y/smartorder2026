@@ -6,7 +6,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
 }));
 import { cleanupExpiredImages } from "@/lib/image-retention.server";
 
-describe("45-day image cleanup", () => {
+describe("30-day image cleanup", () => {
   beforeEach(() => vi.resetAllMocks());
   it("removes only expired attachments, preserving orders and shipments", async () => {
     mocks.rpc.mockResolvedValueOnce({ data: [{ path: "merchant/expired.jpg" }], error: null })
@@ -17,7 +17,7 @@ describe("45-day image cleanup", () => {
     expect(mocks.rpc).toHaveBeenNthCalledWith(2, "prune_expired_merchant_images", { _paths: ["merchant/expired.jpg"] });
     expect(mocks.remove).toHaveBeenCalledWith(["merchant/expired.jpg"]);
   });
-  it("does not delete anything when no images have reached 45 days", async () => {
+  it("does not delete anything when no images have reached 30 days", async () => {
     mocks.rpc.mockResolvedValue({ data: [], error: null });
     expect(await cleanupExpiredImages()).toEqual({ deleted: 0 });
     expect(mocks.remove).not.toHaveBeenCalled();

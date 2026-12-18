@@ -191,6 +191,10 @@ export type Database = {
         Returns: boolean
       }
       is_approved: { Args: { _user_id: string }; Returns: boolean }
+      merchant_image_retention: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       prune_expired_merchant_images: {
         Args: { _paths: string[] }
         Returns: undefined

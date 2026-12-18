@@ -43,6 +43,13 @@
       "when": 1797539457688,
       "tag": "0005_signup_without_email_grant",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797630363559,
+      "tag": "0006_image_retention_30_days",
+      "breakpoints": true
     }
   ]
 }
