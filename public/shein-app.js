@@ -1201,6 +1201,34 @@
     showToast('تم تصدير البيانات إلى ملف JSON بنجاح');
   }
 
+  async function exportExcelFile() {
+    const btn = document.getElementById('exportExcelBtn');
+    const label = document.getElementById('exportExcelLabel');
+    if (!btn || btn.disabled) return;
+    if (!window.sheinExcel) {
+      showToast('تعذر تصدير ملف Excel، حدّثي الصفحة وحاولي مرة أخرى');
+      return;
+    }
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+    btn.setAttribute('aria-busy', 'true');
+    label.textContent = 'جاري التصدير...';
+    try {
+      // مهلة قصيرة ليظهر مؤشر التحميل قبل بدء تجهيز الملف
+      await new Promise(resolve => setTimeout(resolve, 30));
+      const name = await window.sheinExcel.exportExcel(state);
+      showToast(`تم تصدير ملف Excel بنجاح: ${name}`);
+    } catch (e) {
+      console.error(e);
+      showToast('فشل تصدير ملف Excel، تحققي من الاتصال وحاولي مرة أخرى');
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('is-loading');
+      btn.removeAttribute('aria-busy');
+      label.textContent = 'تصدير Excel';
+    }
+  }
+
   function importBackup(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;

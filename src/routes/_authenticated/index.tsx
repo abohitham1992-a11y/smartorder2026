@@ -5,6 +5,7 @@ import { memo, useEffect, useState } from "react";
 import { useSignOut } from "@/hooks/use-sign-out";
 import { pendingCountQuery } from "@/lib/account";
 import { createCloudSync, type CloudSync, type SheinState } from "@/lib/cloud-sync";
+import { exportExcel } from "@/lib/excel-export";
 
 import markup from "../../lib/shein-markup.html?raw";
 
@@ -33,6 +34,7 @@ declare global {
     sheinApplyRemote?: (remote: SheinState) => void;
     showToast?: (message: string) => void;
     sheinCloud?: Pick<CloudSync, "save" | "inlineImages" | "idle"> | undefined;
+    sheinExcel?: { exportExcel: (state: SheinState) => Promise<string> };
   }
 }
 
@@ -148,6 +150,7 @@ function Index() {
         const legacy = loaded.empty ? readLegacyState() : null;
         if (legacy) initial = legacy;
         window.sheinCloud = sync;
+        window.sheinExcel = { exportExcel };
         window.initSheinApp?.(initial);
         if (legacy) {
           sync.save(legacy);

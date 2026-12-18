@@ -462,6 +462,45 @@
     font-weight: 800;
   }
 
+  .export-excel-btn {
+    background: var(--emerald);
+    color: #fff;
+    border-color: var(--emerald);
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .export-excel-btn:disabled {
+    opacity: 0.75;
+    cursor: progress;
+  }
+
+  .export-excel-spinner {
+    display: none;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: export-excel-spin 0.8s linear infinite;
+  }
+
+  .export-excel-btn.is-loading .export-excel-icon {
+    display: none;
+  }
+
+  .export-excel-btn.is-loading .export-excel-spinner {
+    display: inline-block;
+  }
+
+  @keyframes export-excel-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
   .icon-square.import-btn {
     background: var(--sky-soft);
     color: var(--sky);
