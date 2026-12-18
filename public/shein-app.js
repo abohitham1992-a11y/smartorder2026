@@ -1169,36 +1169,57 @@
   }
 
   async function exportBackup() {
-    let source = state;
-    if (window.sheinCloud) {
-      showToast('جاري تجهيز النسخة الاحتياطية...');
-      try {
-        source = await window.sheinCloud.inlineImages(state);
-      } catch (e) {
-        console.error(e);
-        showToast('تعذر تجهيز الصور للنسخة الاحتياطية، حاولي مرة أخرى');
-        return;
-      }
+    if (!window.sheinCloud || !window.sheinBackup) {
+      showToast('تعذر تصدير النسخة الاحتياطية، حدّثي الصفحة وحاولي مرة أخرى');
+      return;
     }
-    const payload = {
-      exportedAt: new Date().toISOString(),
-      designer: 'ENG. Mohammed Alhakeemi 00967-783490183',
-      fxRate: source.fxRate,
-      usdRate: source.usdRate,
-      displayCurrency: source.displayCurrency,
-      orders: source.orders,
-      shipments: source.shipments,
-      activityLogs: source.activityLogs
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const dateStr = new Date().toISOString().slice(0, 10);
-    a.href = url;
-    a.download = `shein-orders-backup-${dateStr}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('تم تصدير البيانات إلى ملف JSON بنجاح');
+    try {
+      // ننتظر انتهاء رفع الصور حتى يحمل الملف مساراتها في التخزين وليس بياناتها
+      await window.sheinCloud.idle();
+      const name = window.sheinBackup.downloadBackup(window.sheinCloud.imageRefs(state));
+      showToast(`تم تصدير البيانات إلى ملف JSON بنجاح: ${name}`);
+    } catch (e) {
+      console.error(e);
+      showToast('فشل تصدير ملف JSON، حاولي مرة أخرى');
+    }
+  }
+
+  async function downloadImagesZipFile() {
+    const btn = document.getElementById('downloadZipBtn');
+    const label = document.getElementById('downloadZipLabel');
+    const bar = document.getElementById('downloadZipBar');
+    if (!btn || btn.disabled) return;
+    if (!window.sheinCloud || !window.sheinBackup) {
+      showToast('تعذر تحميل الصور، حدّثي الصفحة وحاولي مرة أخرى');
+      return;
+    }
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+    btn.setAttribute('aria-busy', 'true');
+    label.textContent = 'جاري التحميل 0%';
+    bar.style.width = '0%';
+    try {
+      const result = await window.sheinBackup.downloadImagesZip(
+        state,
+        src => window.sheinCloud.imagePath(src),
+        percent => {
+          label.textContent = `جاري التحميل ${percent}%`;
+          bar.style.width = percent + '%';
+        }
+      );
+      if (!result.count) showToast('لا توجد صور لتحميلها');
+      else if (result.failed) showToast(`تم تحميل ${result.count} صورة، وتعذر تحميل ${result.failed}`);
+      else showToast(`تم تحميل ${result.count} صورة في الملف ${result.name}`);
+    } catch (e) {
+      console.error(e);
+      showToast('فشل تحميل الصور، تحققي من الاتصال وحاولي مرة أخرى');
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('is-loading');
+      btn.removeAttribute('aria-busy');
+      label.textContent = 'تحميل الصور (ZIP)';
+      bar.style.width = '0%';
+    }
   }
 
   async function exportExcelFile() {
@@ -1229,34 +1250,95 @@
     }
   }
 
+  let pendingImport = null;
+
   function importBackup(event) {
-    const file = event.target.files && event.target.files[0];
+    const input = event.target;
+    const file = input.files && input.files[0];
     if (!file) return;
     const reader = new FileReader();
+    reader.onerror = () => {
+      input.value = '';
+      showToast('تعذر قراءة الملف، حاولي مرة أخرى');
+    };
     reader.onload = (e) => {
-      try {
-        const imported = JSON.parse(e.target.result);
-        if (!Array.isArray(imported.orders)) throw new Error('Invalid format');
-        state.orders = imported.orders;
-        if (Array.isArray(imported.shipments)) state.shipments = imported.shipments;
-        if (Array.isArray(imported.activityLogs)) state.activityLogs = imported.activityLogs;
-        if (Number(imported.fxRate) > 0) state.fxRate = Number(imported.fxRate);
-        if (Number(imported.usdRate) > 0) state.usdRate = Number(imported.usdRate);
-        if (imported.displayCurrency === 'SAR' || imported.displayCurrency === 'YER' || imported.displayCurrency === 'USD') {
-          state.displayCurrency = imported.displayCurrency;
-        }
-        document.getElementById('fxRateInput').value = state.fxRate;
-        document.getElementById('usdRateInput').value = state.usdRate;
-        updateCurrencyButtons();
-        saveState();
-        renderAll();
-        triggerActionNotification('تم استيراد النسخة الاحتياطية بنجاح');
-      } catch (err) {
-        alert('تعذر قراءة ملف النسخة الاحتياطية، تأكدي من اختيار ملف JSON صحيح.');
+      input.value = '';
+      if (!window.sheinBackup) {
+        showToast('تعذر الاستيراد، حدّثي الصفحة وحاولي مرة أخرى');
+        return;
       }
-      event.target.value = '';
+      let imported;
+      try {
+        imported = window.sheinBackup.parseBackup(String(e.target.result));
+      } catch (err) {
+        showToast('الملف ليس نسخة احتياطية صحيحة، اختاري ملف JSON مصدّراً من البرنامج');
+        return;
+      }
+      if (!imported.orders.length && !imported.shipments.length) {
+        showToast('الملف لا يحتوي على طلبات أو شحنات');
+        return;
+      }
+      pendingImport = imported;
+      const preview = window.sheinBackup.previewImport(state, imported);
+      const duplicates = preview.orders.duplicate + preview.shipments.duplicate;
+      const cell = (value, text) => `<div><strong>${value}</strong><span>${text}</span></div>`;
+      document.getElementById('importFileName').textContent = file.name;
+      document.getElementById('importPreview').innerHTML =
+        cell(preview.orders.total, 'طلبات في الملف') +
+        cell(preview.shipments.total, 'شحنات في الملف') +
+        cell(preview.orders.fresh, 'طلبات جديدة') +
+        cell(preview.shipments.fresh, 'شحنات جديدة') +
+        cell(preview.orders.duplicate, 'طلبات مكررة') +
+        cell(preview.shipments.duplicate, 'شحنات مكررة');
+      document.getElementById('importDuplicateHint').textContent = duplicates
+        ? `يوجد ${duplicates} سجل مكرر موجود عندك مسبقاً. ماذا نفعل به؟`
+        : 'لا يوجد سجل مكرر، كل ما في الملف جديد.';
+      document.getElementById('importModes').style.display = duplicates ? '' : 'none';
+      document.querySelector('input[name="importMode"][value="skip"]').checked = true;
+      document.getElementById('importModal').classList.add('open');
     };
     reader.readAsText(file);
+  }
+
+  function closeImportModal() {
+    pendingImport = null;
+    document.getElementById('importModal').classList.remove('open');
+  }
+
+  async function confirmImport() {
+    const btn = document.getElementById('importConfirmBtn');
+    if (!pendingImport || btn.disabled) return;
+    if (!window.sheinBackup || !window.sheinCloud) {
+      showToast('تعذر الاستيراد، حدّثي الصفحة وحاولي مرة أخرى');
+      return;
+    }
+    const checked = document.querySelector('input[name="importMode"]:checked');
+    const mode = checked && checked.value === 'update' ? 'update' : 'skip';
+    btn.disabled = true;
+    btn.textContent = 'جاري الدمج...';
+    try {
+      const incoming = {
+        orders: await window.sheinCloud.resolveImageRefs(pendingImport.orders),
+        shipments: await window.sheinCloud.resolveImageRefs(pendingImport.shipments)
+      };
+      const result = window.sheinBackup.mergeImport(state, incoming, mode);
+      state.orders = result.orders;
+      state.shipments = result.shipments;
+      saveState();
+      renderAll();
+      closeImportModal();
+      if (!result.added && !result.updated) {
+        showToast(`لم يُضف شيء: كل السجلات (${result.skipped}) موجودة مسبقاً`);
+      } else {
+        triggerActionNotification(`تم الاستيراد: ${result.added} جديد، ${result.updated} محدَّث، ${result.skipped} متخطّى`);
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('فشل الاستيراد، تحققي من الاتصال وحاولي مرة أخرى. لم يتغير شيء في بياناتك');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'دمج البيانات';
+    }
   }
 
 

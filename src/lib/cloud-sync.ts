@@ -377,27 +377,51 @@ export function createCloudSync(userId: string, onError: (message: string) => vo
       return changed ? remote.state : null;
     },
 
-    /** A copy of the state with stored images embedded, for the JSON backup file. */
-    async inlineImages(state: SheinState): Promise<SheinState> {
+    /** A copy of the state whose photos are storage references ("sb:<path>"), for the JSON backup file. */
+    imageRefs(state: SheinState): SheinState {
       const copy = JSON.parse(JSON.stringify(state)) as SheinState;
       for (const table of TABLES) {
         for (const item of copy[table]) {
           if (!Array.isArray(item.images)) continue;
-          item.images = await Promise.all(
-            item.images.map(async (src) => {
-              if (typeof src !== "string" || src.startsWith("data:") || !pathByUrl.has(src)) return src;
-              const blob = await (await fetch(src)).blob();
-              return await new Promise<string>((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(String(reader.result));
-                reader.onerror = () => reject(reader.error);
-                reader.readAsDataURL(blob);
-              });
-            }),
-          );
+          item.images = item.images.flatMap((src) => {
+            if (typeof src !== "string") return [];
+            if (src.startsWith(PREFIX)) return [src];
+            const path = pathByUrl.get(src);
+            return path ? [PREFIX + path] : [];
+          });
         }
       }
       return copy;
+    },
+
+    /** The storage path behind a photo the app is showing, when it has one. */
+    imagePath(src: string): string | undefined {
+      return pathByUrl.get(src);
+    },
+
+    /**
+     * Turns the photo references of imported records into photos the app can show. A reference to
+     * a photo that is gone, expired or not this account's is dropped, as is anything that is not an image.
+     */
+    async resolveImageRefs(items: SheinItem[]): Promise<SheinItem[]> {
+      const own = (path: string) => path.startsWith(`${userId}/`);
+      const refs = items
+        .flatMap((item) => (Array.isArray(item.images) ? item.images : []))
+        .filter((s): s is string => typeof s === "string" && s.startsWith(PREFIX))
+        .map((s) => s.slice(PREFIX.length))
+        .filter(own);
+      await signPaths(refs);
+      return items.map((item) => ({
+        ...item,
+        images: (Array.isArray(item.images) ? item.images : []).flatMap((src) => {
+          if (typeof src !== "string") return [];
+          if (src.startsWith("data:image/")) return [src];
+          if (!src.startsWith(PREFIX)) return [];
+          const path = src.slice(PREFIX.length);
+          const url = own(path) ? urlByPath.get(path) : undefined;
+          return url ? [url] : [];
+        }),
+      }));
     },
   };
 }

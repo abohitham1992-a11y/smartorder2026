@@ -5,6 +5,13 @@ import { memo, useEffect, useState } from "react";
 import { useSignOut } from "@/hooks/use-sign-out";
 import { pendingCountQuery } from "@/lib/account";
 import { createCloudSync, type CloudSync, type SheinState } from "@/lib/cloud-sync";
+import {
+  downloadBackup,
+  downloadImagesZip,
+  mergeImport,
+  parseBackup,
+  previewImport,
+} from "@/lib/backup";
 import { exportExcel } from "@/lib/excel-export";
 
 import markup from "../../lib/shein-markup.html?raw";
@@ -33,7 +40,16 @@ declare global {
     initSheinApp?: (initial: SheinState) => void;
     sheinApplyRemote?: (remote: SheinState) => void;
     showToast?: (message: string) => void;
-    sheinCloud?: Pick<CloudSync, "save" | "inlineImages" | "idle"> | undefined;
+    sheinCloud?:
+      | Pick<CloudSync, "save" | "idle" | "imageRefs" | "imagePath" | "resolveImageRefs">
+      | undefined;
+    sheinBackup?: {
+      downloadBackup: typeof downloadBackup;
+      downloadImagesZip: typeof downloadImagesZip;
+      mergeImport: typeof mergeImport;
+      parseBackup: typeof parseBackup;
+      previewImport: typeof previewImport;
+    };
     sheinExcel?: { exportExcel: (state: SheinState) => Promise<string> };
   }
 }
@@ -151,6 +167,7 @@ function Index() {
         if (legacy) initial = legacy;
         window.sheinCloud = sync;
         window.sheinExcel = { exportExcel };
+        window.sheinBackup = { downloadBackup, downloadImagesZip, mergeImport, parseBackup, previewImport };
         window.initSheinApp?.(initial);
         if (legacy) {
           sync.save(legacy);

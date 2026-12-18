@@ -96,13 +96,26 @@
             <span id="exportExcelLabel">تصدير Excel</span>
           </button>
 
+          <!-- تحميل كل الصور في ملف ZIP -->
+          <button type="button" id="downloadZipBtn" class="btn export-zip-btn" title="تحميل صور الطلبات والشحنات في ملف ZIP واحد" onclick="downloadImagesZipFile()">
+            <svg class="export-zip-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+            <span class="export-excel-spinner export-zip-spinner" aria-hidden="true"></span>
+            <span id="downloadZipLabel">تحميل الصور (ZIP)</span>
+            <span class="export-zip-progress" aria-hidden="true"><span id="downloadZipBar"></span></span>
+          </button>
+
           <!-- استيراد نسخة JSON -->
-          <button type="button" class="btn icon-square import-btn" title="استيراد نسخة احتياطية JSON" onclick="document.getElementById('importFile').click()">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" id="importJsonBtn" class="btn import-json-btn" title="استيراد نسخة احتياطية JSON ودمجها مع بياناتك" onclick="document.getElementById('importFile').click()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
               <polyline points="17 8 12 3 7 8"/>
               <line x1="12" y1="3" x2="12" y2="15"/>
             </svg>
+            <span>استيراد JSON</span>
           </button>
           <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importBackup(event)" />
         </div>
@@ -221,6 +234,30 @@
 </div>
 
 <!-- نافذة عرض جميع الإشعارات -->
+<!-- معاينة ملف النسخة الاحتياطية قبل الدمج -->
+<div class="modal-backdrop" id="importModal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-head">
+      <h2>معاينة الاستيراد</h2>
+      <button type="button" class="btn btn-sm" onclick="closeImportModal()">إغلاق</button>
+    </div>
+    <div class="modal-body">
+      <p id="importFileName" style="margin:0 0 10px; font-weight:700; word-break:break-all;"></p>
+      <div class="import-preview" id="importPreview"></div>
+      <p id="importDuplicateHint" style="margin:12px 0 8px; font-weight:700;"></p>
+      <div class="import-modes" id="importModes">
+        <label><input type="radio" name="importMode" value="skip" checked /> تخطي المكرر (تبقى بياناتك الحالية كما هي)</label>
+        <label><input type="radio" name="importMode" value="update" /> تحديث الموجود (تُستبدل بيانات المكرر بما في الملف)</label>
+      </div>
+      <p style="margin:12px 0; font-size:12px; opacity:0.8;">لا يُحذف أي طلب أو شحنة من بياناتك، وأسعار الصرف الحالية لا تتغير. الصور التي حُذفت من التخزين لا تعود مع الاستيراد.</p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" id="importConfirmBtn" class="btn btn-primary" onclick="confirmImport()">دمج البيانات</button>
+        <button type="button" class="btn" onclick="closeImportModal()">إلغاء</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="notificationsModal">
   <div class="modal" style="max-width:540px;">
     <div class="modal-head">

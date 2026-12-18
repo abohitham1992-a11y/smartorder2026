@@ -501,10 +501,92 @@
     }
   }
 
-  .icon-square.import-btn {
+  .export-zip-btn,
+  .import-json-btn {
     background: var(--sky-soft);
     color: var(--sky);
     border-color: rgba(59, 130, 246, 0.3);
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 800;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .export-zip-btn:disabled,
+  .import-json-btn:disabled {
+    opacity: 0.8;
+    cursor: progress;
+  }
+
+  .export-zip-spinner {
+    border-color: rgba(59, 130, 246, 0.3);
+    border-top-color: var(--sky);
+  }
+
+  .export-zip-btn.is-loading .export-zip-icon {
+    display: none;
+  }
+
+  .export-zip-btn.is-loading .export-zip-spinner {
+    display: inline-block;
+  }
+
+  .export-zip-progress {
+    display: none;
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 4px;
+    background: rgba(59, 130, 246, 0.2);
+  }
+
+  .export-zip-btn.is-loading .export-zip-progress {
+    display: block;
+  }
+
+  .export-zip-progress > span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--sky);
+    transition: width 0.2s ease;
+  }
+
+  .import-preview {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .import-preview > div {
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+
+  .import-preview strong {
+    display: block;
+    font-size: 20px;
+  }
+
+  .import-preview span {
+    font-size: 12px;
+    opacity: 0.8;
+  }
+
+  .import-modes {
+    display: grid;
+    gap: 8px;
+  }
+
+  .import-modes label {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    font-size: 13px;
+    cursor: pointer;
   }
 
   .icon-square.theme-btn {
