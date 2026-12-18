@@ -518,10 +518,11 @@
   }
 
   async function handleShipmentImages(input) {
-    const files = Array.from(input.files || []);
-    if (!files.length) return;
-    const added = await compressImageFiles(files);
+    const files = filesWithinImageLimit(Array.from(input.files || []), draftShipmentImages.length);
+    if (!files.length) { input.value = ''; return; }
+    let added = await compressImageFiles(files);
     input.value = '';
+    added = added.slice(0, Math.max(0, MAX_IMAGES - draftShipmentImages.length));
     if (!added.length) return;
     draftShipmentImages.push(...added);
     renderDraftShipmentImages();
@@ -967,6 +968,15 @@
     });
   }
 
+  // An order or a shipment holds at most this many photos.
+  const MAX_IMAGES = 3;
+  // Cuts the chosen files down to the free places left; an empty result means the limit is already reached.
+  function filesWithinImageLimit(files, current) {
+    const room = Math.max(0, MAX_IMAGES - current);
+    if (files.length > room) showToast('يمكنك إرفاق ٣ صور فقط');
+    return files.slice(0, room);
+  }
+
   async function compressImageFiles(files) {
     const images = [];
     for (const file of files) {
@@ -978,10 +988,11 @@
   }
 
   async function handleMultiImages(input) {
-    const files = Array.from(input.files || []);
-    if (!files.length) return;
-    const added = await compressImageFiles(files);
+    const files = filesWithinImageLimit(Array.from(input.files || []), draftImages.length);
+    if (!files.length) { input.value = ''; return; }
+    let added = await compressImageFiles(files);
     input.value = '';
+    added = added.slice(0, Math.max(0, MAX_IMAGES - draftImages.length));
     if (!added.length) return;
     draftImages.push(...added);
     renderDraftImages();

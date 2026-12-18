@@ -194,8 +194,9 @@
         <textarea id="shipmentDesc" placeholder="مثال: فستان الزبونة الأولى + شنطة وحذاء الزبونة الثانية..."></textarea>
       </div>
       <div class="field" style="margin-top:12px;">
-        <label>صور الشحنة / القطع (يمكن اختيار أكثر من صورة)</label>
+        <label>صور الشحنة / القطع</label>
         <input type="file" id="shipmentImagesInput" accept="image/*" multiple onchange="handleShipmentImages(this)" />
+        <p role="note" style="margin:8px 0; font-weight:700;">يمكنك إرفاق ٣ صور فقط</p>
         <p role="note" style="margin:8px 0;">سيتم حذف الصور بعد ٤٥ يوم من رفعها</p>
         <div class="multi-preview-grid" id="shipmentImagesPreview"></div>
       </div>
@@ -305,9 +306,10 @@
         </div>
 
         <div class="field" style="margin-top:12px;">
-          <label>صور القطع للزبونة (يمكن اختيار أكثر من صورة دفعة واحدة)</label>
+          <label>صور القطع للزبونة</label>
           <input type="file" id="bundleImagesInput" accept="image/*" multiple onchange="handleMultiImages(this)" />
-          <p role="note" style="margin:8px 0;">سيتم حذف الصور بعد ٤٥ يوم من رفعها</p>
+          <p role="note" style="margin:8px 0; font-weight:700;">يمكنك إرفاق ٣ صور فقط</p>
+        <p role="note" style="margin:8px 0;">سيتم حذف الصور بعد ٤٥ يوم من رفعها</p>
           <div class="multi-preview-grid" id="modalImagesPreview"></div>
         </div>
       </div>
